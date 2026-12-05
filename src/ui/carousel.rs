@@ -1,13 +1,14 @@
-use iced::widget::{pin, responsive, row, stack, text};
+use iced::widget::{pin, responsive, stack};
 use iced::{Element, Task};
-use log::{debug, info};
+use log::{info};
 
 use crate::app::LaunchState;
 use crate::config::AppEntry;
 use crate::ui::tile::{self, TileState, TileView};
 
 pub const SPACING: f32 = 24.0;
-const ID: &str = "carousel";
+pub const TILE_SCALING: f32 = 0.25;
+pub const MAX_VISIBLE_TILES: usize = 5;
 
 const LOADING_SPINNER_FRAMES: [char; 10] = ['⠋', '⠙', '⠹', '⠸', '⠼', '⠴', '⠦', '⠧', '⠇', '⠏'];
 
@@ -31,7 +32,6 @@ impl Carousel {
 
     pub fn navigate<Message: 'static>(&mut self, direction: Direction) -> Task<Message> {
         self.focused = next_index(self.focused, direction, self.apps.len());
-        // scroll_to_focused(self.focused, self.apps.len())
         Task::none()
     }
 
@@ -43,12 +43,12 @@ impl Carousel {
         responsive(move |size| {
             let launch_state_index = launch_state.get_index();
             let max_tiles = get_max_fitting_tiles(size.width, tile::WIDTH);
-            info!("{max_tiles}");
+            info!("MAX TILES: {max_tiles}");
             let tiles = self.apps
                 .iter()
                 .enumerate()
                 .filter(|(index, _)|
-                    !(offset_from_focused(self.focused, *index, self.apps.len()).unsigned_abs() >= (max_tiles / 2))
+                    !(offset_from_focused(self.focused, *index, self.apps.len()).unsigned_abs() >= (max_tiles))
                 )
                 .map(|(index, app)| {
                 let tile_state = if launch_state_index == Some(index) {
@@ -63,12 +63,15 @@ impl Carousel {
                 } else {
                     TileState::Idle
                 };
+                let offset = offset_from_focused(self.focused, index, self.apps.len()).unsigned_abs();
+                let tile_scaling = tile_scaling_by_offset(offset);
                 let tile_view = TileView {
                     focused: index == self.focused,
                     tile_state,
+                    scaling: tile_scaling,
                 };
                 pin(tile::view(app, tile_view))
-                    .x(get_tile_x_position(size.width, SPACING, self.focused, index, self.apps.len()))
+                    .x(get_tile_x_position(size.width, self.focused, index, self.apps.len()))
                     .y(0)
                     .into()
             });
@@ -79,13 +82,50 @@ impl Carousel {
     }
 }
 
-fn get_max_fitting_tiles(width: f32, tile_width: f32) -> usize {
-    let exact_max: f32 = width / tile_width;
-    exact_max.floor() as usize 
+fn tile_scaling_by_offset(offset: usize) -> f32 {
+    1.0 - TILE_SCALING * offset as f32
 }
 
-fn get_tile_x_position(width: f32, spacing: f32, focused: usize, tile: usize, total: usize) -> f32 {
-    (width / 2.0) + ((tile::WIDTH + spacing) * offset_from_focused(focused, tile, total) as f32) - (tile::WIDTH / 2.0)
+fn get_max_fitting_tiles(width: f32, tile_width: f32) -> usize {
+    let mut counter = 0;
+    let mut half_width = width / 2.0;
+    loop {
+        half_width -= tile_width * tile_scaling_by_offset(counter);
+        if half_width >= 0.0 && counter <= MAX_VISIBLE_TILES {
+            counter += 1;
+        } else {
+            break;
+        }
+    }
+    counter
+
+}
+
+fn get_tile_x_position(width: f32, focused: usize, tile: usize, total: usize) -> f32 {
+    let offset = offset_from_focused(focused, tile, total);
+    let non_focused_offset = get_tile_position_offset(offset);
+    let base_offset = (width / 2.0) 
+      - (tile::WIDTH / 2.0);
+    base_offset + non_focused_offset
+}
+
+fn get_tile_position_offset(offset: isize) -> f32 {
+    if offset == 0 {return 0.0}
+    let mut non_focused_offset = 0.0;
+    if offset.is_positive() {
+        for i in 0..offset.unsigned_abs() {
+            let scaling = tile_scaling_by_offset(i);
+            info!("POSITIVE: Placing {i} offset is {offset}, scaling is {scaling}");
+            non_focused_offset += (SPACING + tile::WIDTH) * scaling;
+        }
+    } else {
+        for i in 0..offset.unsigned_abs() {
+            let scaling = tile_scaling_by_offset(i + 1);
+            info!("NEGATIVE: Placing {i} offset is {offset}, scaling is {scaling}");
+            non_focused_offset -= (SPACING * (scaling + 0.25)) + (tile::WIDTH) * scaling;
+        }
+    }
+    non_focused_offset
 }
 
 fn offset_from_focused(focused: usize, tile: usize, total: usize) -> isize {
