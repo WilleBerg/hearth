@@ -13,3 +13,6 @@ release: release-build release-test
 
 run $RUST_LOG="info": 
     cargo run
+
+wrun $FULLSCREEN="false":
+    cargo run
