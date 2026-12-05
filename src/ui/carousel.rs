@@ -2,7 +2,7 @@ use iced::widget::{pin, responsive, stack};
 use iced::{Element, Task};
 use log::{info};
 
-use crate::app::LaunchState;
+use crate::app::{self, LaunchState};
 use crate::config::AppEntry;
 use crate::ui::tile::{self, TileState, TileView};
 
