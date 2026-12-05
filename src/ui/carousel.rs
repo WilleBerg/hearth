@@ -112,19 +112,17 @@ fn get_tile_x_position(width: f32, focused: usize, tile: usize, total: usize) ->
 fn get_tile_position_offset(offset: isize) -> f32 {
     if offset == 0 {return 0.0}
     let mut non_focused_offset = 0.0;
-    if offset.is_positive() {
-        for i in 0..offset.unsigned_abs() {
-            let scaling = tile_scaling_by_offset(i);
-            info!("POSITIVE: Placing {i} offset is {offset}, scaling is {scaling}");
-            non_focused_offset += (SPACING + tile::WIDTH) * scaling;
-        }
-    } else {
-        for i in 0..offset.unsigned_abs() {
-            let scaling = tile_scaling_by_offset(i + 1);
-            info!("NEGATIVE: Placing {i} offset is {offset}, scaling is {scaling}");
-            non_focused_offset -= (SPACING * (scaling + 0.25)) + (tile::WIDTH) * scaling;
-        }
+    for i in 0..offset.unsigned_abs() {
+        let mut scaling = tile_scaling_by_offset(i);
+        let tile_scaling = if offset.is_positive() {
+            scaling
+        } else {
+            scaling = -scaling;
+            scaling + 0.25
+        };
+        non_focused_offset += (SPACING * scaling) + (tile::WIDTH) * tile_scaling;
     }
+
     non_focused_offset
 }
 
