@@ -43,7 +43,10 @@ pub fn view<'a, Message: 'a>(app: &AppEntry, tile_view: TileView) -> Element<'a,
             .width(ICON_SIZE * tile_view.scaling)
             .height(ICON_SIZE * tile_view.scaling)
             .into(),
-        None => Space::new().width(ICON_SIZE * tile_view.scaling).height(ICON_SIZE * tile_view.scaling).into(),
+        None => Space::new()
+            .width(ICON_SIZE * tile_view.scaling)
+            .height(ICON_SIZE * tile_view.scaling)
+            .into(),
     };
 
     let content = column![

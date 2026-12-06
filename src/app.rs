@@ -91,7 +91,7 @@ impl Hub {
                 let task = self.carousel.navigate(direction);
                 self.sound_mixer.scroll();
                 task
-            },
+            }
             Message::Select => {
                 if self.launch_state.is_launching() {
                     return Task::none();

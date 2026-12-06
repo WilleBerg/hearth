@@ -1,12 +1,11 @@
 mod app;
 mod apps;
 mod config;
-// mod plex; // reserved for a future milestone (Plex integration); intentionally unused in v1
 mod platform;
 mod ui;
 
 use app::Hub;
-use log::info;
+use log::debug;
 
 pub fn main() -> iced::Result {
     let fullscreen = std::env::var("FULLSCREEN")
@@ -14,7 +13,7 @@ pub fn main() -> iced::Result {
         .parse::<bool>()
         .unwrap_or_default();
     env_logger::init();
-    info!("FULLSCREEN {fullscreen}");
+    debug!("FULLSCREEN {fullscreen}");
     iced::application(Hub::new, Hub::update, Hub::view)
         .title("Hearth")
         .subscription(Hub::subscription)

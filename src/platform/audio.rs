@@ -1,6 +1,6 @@
-use std::io::Cursor;
 use rodio::source::{Buffered, Source};
 use rodio::{Decoder, DeviceSinkBuilder, MixerDeviceSink};
+use std::io::Cursor;
 
 type Clip = Buffered<Decoder<Cursor<&'static [u8]>>>;
 
@@ -21,6 +21,8 @@ impl UISounds {
     }
 
     pub fn scroll(&self) {
-        self.sink.mixer().add(self.scroll.clone().amplify(SCROLL_SOUND_AMP));
+        self.sink
+            .mixer()
+            .add(self.scroll.clone().amplify(SCROLL_SOUND_AMP));
     }
 }
