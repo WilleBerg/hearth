@@ -18,6 +18,7 @@ const ICONS_DIR: &str = "assets/icons";
 pub struct TileView {
     pub focused: bool,
     pub tile_state: TileState,
+    pub scaling: f32,
 }
 
 pub enum TileState {
@@ -39,23 +40,26 @@ impl fmt::Display for TileState {
 pub fn view<'a, Message: 'a>(app: &AppEntry, tile_view: TileView) -> Element<'a, Message> {
     let icon: Element<'_, Message> = match &app.icon {
         Some(filename) => svg(svg::Handle::from_path(format!("{ICONS_DIR}/{filename}")))
-            .width(ICON_SIZE)
-            .height(ICON_SIZE)
+            .width(ICON_SIZE * tile_view.scaling)
+            .height(ICON_SIZE * tile_view.scaling)
             .into(),
-        None => Space::new().width(ICON_SIZE).height(ICON_SIZE).into(),
+        None => Space::new()
+            .width(ICON_SIZE * tile_view.scaling)
+            .height(ICON_SIZE * tile_view.scaling)
+            .into(),
     };
 
     let content = column![
         icon,
-        text(app.name.clone()).size(NAME_TEXT_SIZE),
-        text(tile_view.tile_state.to_string()).size(STATE_TEXT_SIZE),
+        text(app.name.clone()).size(NAME_TEXT_SIZE * tile_view.scaling),
+        text(tile_view.tile_state.to_string()).size(STATE_TEXT_SIZE * tile_view.scaling),
     ]
-    .spacing(CONTENT_SPACING)
+    .spacing(CONTENT_SPACING * tile_view.scaling)
     .align_x(Alignment::Center);
 
     container(content)
-        .width(WIDTH)
-        .height(HEIGHT)
+        .width(WIDTH * tile_view.scaling)
+        .height(HEIGHT * tile_view.scaling)
         .align_x(Alignment::Center)
         .align_y(Alignment::Center)
         .style(theme::tile_container_style(tile_view.focused))

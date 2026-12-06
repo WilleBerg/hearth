@@ -10,6 +10,7 @@ use log::{debug, error};
 
 use crate::config::browsers::Browsers;
 use crate::config::{AppAction, Config};
+use crate::platform::audio::UISounds;
 use crate::platform::{launch_command, launch_url, resolve_browser, LaunchError};
 use crate::ui::carousel::{self, Carousel};
 use crate::ui::theme;
@@ -22,6 +23,7 @@ pub struct Hub {
     browsers: Browsers,
     launch_state: LaunchState,
     animation_frame: usize,
+    sound_mixer: crate::platform::audio::UISounds,
 }
 
 #[derive(Debug, Clone)]
@@ -68,6 +70,8 @@ impl Hub {
                 browsers,
                 launch_state: LaunchState::Idle,
                 animation_frame: 0,
+                // TODO: Please handle this before merging to main.
+                sound_mixer: UISounds::new().unwrap(),
             },
             Task::none(),
         )
@@ -83,7 +87,11 @@ impl Hub {
     pub fn update(&mut self, message: Message) -> Task<Message> {
         match message {
             Message::Quit => window::latest().and_then(window::close),
-            Message::Navigate(direction) => self.carousel.navigate(direction),
+            Message::Navigate(direction) => {
+                let task = self.carousel.navigate(direction);
+                self.sound_mixer.scroll();
+                task
+            }
             Message::Select => {
                 if self.launch_state.is_launching() {
                     return Task::none();

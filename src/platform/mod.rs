@@ -8,6 +8,8 @@ use std::fmt;
 use crate::config::browsers::{BrowserEntry, Browsers};
 use log::{debug, info};
 
+pub mod audio;
+
 #[derive(Debug)]
 pub enum LaunchError {
     Spawn(std::io::Error),
