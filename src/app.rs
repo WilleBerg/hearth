@@ -3,7 +3,7 @@ use std::future::Future;
 use std::sync::Arc;
 use std::time::Duration;
 
-use iced::keyboard;
+use iced::{Color, keyboard};
 use iced::widget::{column, container, row, Space};
 use iced::{window, Element, Length, Subscription, Task};
 use log::{debug, error};
@@ -14,12 +14,14 @@ use crate::platform::audio::UISounds;
 use crate::platform::{launch_command, launch_url, resolve_browser, LaunchError};
 use crate::ui::carousel::{self, Carousel};
 use crate::ui::theme;
+use crate::ui::top_bar::TopBar;
 
 const ANIMATION_UPDATE_INTERVAL: Duration = Duration::from_millis(80);
 const TIME_IN_LAUNCHING: Duration = Duration::from_secs(5);
 
 pub struct Hub {
     carousel: Carousel,
+    top_bar: TopBar,
     browsers: Browsers,
     launch_state: LaunchState,
     animation_frame: usize,
@@ -38,7 +40,7 @@ impl LaunchState {
     fn is_launching(&self) -> bool {
         matches!(self, LaunchState::Launching(_))
     }
-    fn is_idle(&self) -> bool {
+    fn _is_idle(&self) -> bool {
         matches!(self, LaunchState::Idle)
     }
     pub fn get_index(&self) -> Option<usize> {
@@ -58,6 +60,7 @@ pub enum Message {
     LaunchFinished(Result<(), Arc<LaunchError>>),
     UpdateAnimation,
     TransitionToRunning,
+    Tick,
 }
 
 impl Hub {
@@ -67,6 +70,7 @@ impl Hub {
         (
             Self {
                 carousel: Carousel::new(config.apps),
+                top_bar: TopBar::new(),
                 browsers,
                 launch_state: LaunchState::Idle,
                 animation_frame: 0,
@@ -138,7 +142,11 @@ impl Hub {
                     self.launch_state = LaunchState::Running(index);
                 }
                 Task::none()
-            }
+            },
+            Message::Tick => {
+                self.top_bar.update();
+                Task::none()
+            },
         }
     }
 
@@ -155,16 +163,20 @@ impl Hub {
             .width(Length::FillPortion(theme::RESERVED_WIDTH_PORTION))
             .height(Length::Fill);
 
-        let content = row![carousel_column, reserved]
+        let main_row = row![carousel_column, reserved]
             .width(Length::Fill)
             .height(Length::Fill)
             .padding(theme::SCREEN_PADDING);
 
-        container(content)
+        let content = column![self.top_bar.view(), main_row]
+            .width(Length::Fill)
+            .height(Length::Fill);
+
+        Element::from(container(content)
             .width(Length::Fill)
             .height(Length::Fill)
-            .style(theme::root_container_style)
-            .into()
+            .style(theme::root_container_style)).explain(Color::from_rgb(1.0, 1.0, 1.0))
+            // .style(theme::root_container_style)).explain(Color::from_rgb(0.0, 0.0, 0.0))
     }
 
     pub fn subscription(&self) -> Subscription<Message> {
@@ -192,6 +204,8 @@ impl Hub {
             sub_batch.push(animation_ticks);
             sub_batch.push(launching_ttl);
         }
+        sub_batch.push(iced::time::every(Duration::from_secs(1)).map(|_| Message::Tick));
+        
         Subscription::batch(sub_batch)
     }
 }
