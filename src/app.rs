@@ -18,6 +18,8 @@ use crate::ui::top_bar::TopBar;
 
 const ANIMATION_UPDATE_INTERVAL: Duration = Duration::from_millis(80);
 const TIME_IN_LAUNCHING: Duration = Duration::from_secs(5);
+const DEBUG_CHILD_COLOR: Color = Color::from_rgb(1.0, 1.0, 1.0);
+const TICK_RATE: Duration = Duration::from_millis(500);
 
 pub struct Hub {
     carousel: Carousel,
@@ -26,6 +28,7 @@ pub struct Hub {
     launch_state: LaunchState,
     animation_frame: usize,
     sound_mixer: crate::platform::audio::UISounds,
+    debug: bool,
 }
 
 #[derive(Debug, Clone)]
@@ -33,14 +36,14 @@ pub enum LaunchState {
     Idle,
     Launching(usize),
     Running(usize),
-    Error(String),
+    _Error(String),
 }
 
 impl LaunchState {
-    fn is_launching(&self) -> bool {
+    pub fn is_launching(&self) -> bool {
         matches!(self, LaunchState::Launching(_))
     }
-    fn _is_idle(&self) -> bool {
+    pub fn is_idle(&self) -> bool {
         matches!(self, LaunchState::Idle)
     }
     pub fn get_index(&self) -> Option<usize> {
@@ -61,6 +64,7 @@ pub enum Message {
     UpdateAnimation,
     TransitionToRunning,
     Tick,
+    ToggleDebugMode,
 }
 
 impl Hub {
@@ -76,6 +80,7 @@ impl Hub {
                 animation_frame: 0,
                 // TODO: Please handle this before merging to main.
                 sound_mixer: UISounds::new().unwrap(),
+                debug: false,
             },
             Task::none(),
         )
@@ -123,6 +128,7 @@ impl Hub {
                     }
                 }
                 // TODO: Update top bar. Will need to create top bar first.
+                // What did we even want to update here?
                 Task::none()
             }
             Message::LaunchFinished(exit_status) => {
@@ -144,9 +150,13 @@ impl Hub {
                 Task::none()
             },
             Message::Tick => {
-                self.top_bar.update();
+                self.top_bar.update(&self.launch_state, self.carousel.get_apps());
                 Task::none()
             },
+            Message::ToggleDebugMode => {
+                self.debug = !self.debug;
+                Task::none()
+            }
         }
     }
 
@@ -172,11 +182,15 @@ impl Hub {
             .width(Length::Fill)
             .height(Length::Fill);
 
-        Element::from(container(content)
+        let full_view = Element::from(container(content)
             .width(Length::Fill)
             .height(Length::Fill)
-            .style(theme::root_container_style)).explain(Color::from_rgb(1.0, 1.0, 1.0))
-            // .style(theme::root_container_style)).explain(Color::from_rgb(0.0, 0.0, 0.0))
+            .style(theme::root_container_style));
+        if self.debug {
+            full_view.explain(DEBUG_CHILD_COLOR)
+        } else {
+            full_view
+        }
     }
 
     pub fn subscription(&self) -> Subscription<Message> {
@@ -191,6 +205,7 @@ impl Hub {
                 key::Named::ArrowLeft => Some(Message::Navigate(carousel::Direction::Left)),
                 key::Named::ArrowRight => Some(Message::Navigate(carousel::Direction::Right)),
                 key::Named::Enter => Some(Message::Select),
+                key::Named::F12 => Some(Message::ToggleDebugMode),
                 _ => None,
             },
             _ => None,
@@ -204,7 +219,7 @@ impl Hub {
             sub_batch.push(animation_ticks);
             sub_batch.push(launching_ttl);
         }
-        sub_batch.push(iced::time::every(Duration::from_secs(1)).map(|_| Message::Tick));
+        sub_batch.push(iced::time::every(TICK_RATE).map(|_| Message::Tick));
         
         Subscription::batch(sub_batch)
     }
@@ -216,7 +231,7 @@ impl fmt::Display for LaunchState {
             LaunchState::Idle => write!(f, "idle"),
             LaunchState::Launching(index) => write!(f, "launching app {index}"),
             LaunchState::Running(index) => write!(f, "app running {index}"),
-            LaunchState::Error(message) => write!(f, "launch failed: {message}"),
+            LaunchState::_Error(message) => write!(f, "launch failed: {message}"),
         }
     }
 }
