@@ -6,6 +6,7 @@ use crate::{app::{LaunchState, Message}, config::AppEntry};
 
 pub struct TopBar {
     pub time: Option<jiff::ZonedDateTime>,
+    // WARN: This might make more sense to store on app level.
     pub currently_running: std::collections::HashSet<AppEntry>,
 }
 
