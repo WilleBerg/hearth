@@ -30,6 +30,10 @@ impl Carousel {
         self.focused
     }
 
+    pub fn get_apps(&self) -> &Vec<AppEntry> {
+        &self.apps
+    }
+
     pub fn navigate<Message: 'static>(&mut self, direction: Direction) -> Task<Message> {
         self.focused = next_index(self.focused, direction, self.apps.len());
         Task::none()

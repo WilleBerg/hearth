@@ -19,7 +19,7 @@ pub struct Config {
     pub apps: Vec<AppEntry>,
 }
 
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, Deserialize, Eq, Hash, PartialEq)]
 pub struct AppEntry {
     pub name: String,
     /// Icon filename, resolved relative to `assets/icons/` (e.g. "plex.png").
@@ -27,7 +27,7 @@ pub struct AppEntry {
     pub action: AppAction,
 }
 
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, Deserialize, Hash, PartialEq, Eq)]
 #[serde(tag = "type", rename_all = "lowercase")]
 pub enum AppAction {
     Url {
